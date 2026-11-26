@@ -259,7 +259,12 @@ func mkOption(op string, key, val, expr, constExpr celast.Expr) celast.Expr {
 		panic("mkOption: operation is empty")
 	}
 	lhs := internal.MkCallExpr(operators.Equals, expr, key)
-	rhs := internal.MkCallExpr(op, constExpr, val)
+	var rhs celast.Expr
+	if op == operators.Equals || op == operators.NotEquals || op == operators.In {
+		rhs = internal.MkCallExpr(op, constExpr, val) // preserving backward compatibility
+	} else {
+		rhs = internal.MkCallExpr(op, val, constExpr)
+	}
 	return internal.MkCallExpr(operators.LogicalAnd, lhs, rhs)
 }
 

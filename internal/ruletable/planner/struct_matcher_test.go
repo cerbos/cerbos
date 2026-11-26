@@ -25,6 +25,10 @@ func TestStructMatcher(t *testing.T) {
 			want: `R.attr.Id == "a" && 4 == 3`,
 		},
 		{
+			expr: "{\"a\": 3}[R.attr.Id] < 4",
+			want: `R.attr.Id == "a" && 3 < 4`,
+		},
+		{
 			expr: "4 == {\"a\": 3}[R.attr.Id]", // can't swap args
 		},
 		{
