@@ -33,7 +33,7 @@ jobs:
           docker rm cerbos-extract
 
       - name: Install ghz
-        uses: cerbos/actions/install-tools@19e204e7bafa58a693eff12f5e95a09763723be5 # main
+        uses: cerbos/actions/install-tools@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
         with:
           tools: ghz
 
@@ -49,6 +49,6 @@ jobs:
 
       - name: Notify Slack on failure
         if: "!success()"
-        uses: cerbos/actions/notify-slack@19e204e7bafa58a693eff12f5e95a09763723be5 # main
+        uses: cerbos/actions/notify-slack@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
         with:
           webhook-url: ${{ secrets.SLACK_CI_NOTIFICATIONS_WEBHOOK_URL }}
