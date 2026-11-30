@@ -7,12 +7,12 @@ require (
 	github.com/cerbos/actions v0.0.0-20261123064034-fbb87be09441
 	github.com/cerbos/protoc-gen-go-hashpb v0.5.1
 	github.com/cerbos/protoc-gen-jsonschema v0.1.8
-	github.com/dadav/helm-schema v0.0.0-20261114191522-6721d70abfbe
+	github.com/dadav/helm-schema v0.0.0-20261123160156-fc3998d809da
 	github.com/dkorunic/betteralign v0.16.1
 	github.com/fullstorydev/grpcurl v1.9.4
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0
 	github.com/planetscale/vtprotobuf v0.6.1-0.20260702190614-8ae5a48058df
-	github.com/vektra/mockery/v3 v3.9.1
+	github.com/vektra/mockery/v3 v3.9.2
 	go.elastic.co/go-licence-detector v0.11.1
 	golang.org/x/tools v0.53.0
 	golang.org/x/vuln v1.10.0
