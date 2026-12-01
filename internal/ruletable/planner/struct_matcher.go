@@ -22,7 +22,7 @@ import (
 	"github.com/cerbos/cerbos/internal/ruletable/planner/internal"
 )
 
-type exprMatcherFunc func(e celast.Expr) (bool, []celast.Expr)
+type exprMatcherFunc func(e celast.Expr, i int) (bool, []celast.Expr)
 
 type exprMatcher struct {
 	f  exprMatcherFunc
@@ -48,14 +48,14 @@ func (p processors) Process(ctx context.Context, e celast.Expr) (bool, celast.Ex
 	return false, nil, nil
 }
 
-func (m *exprMatcher) run(e celast.Expr) (bool, error) {
-	r, args := m.f(e)
+func (m *exprMatcher) run(e celast.Expr, i0 int) (bool, error) {
+	r, args := m.f(e, i0)
 	if r {
 		if len(args) != len(m.ns) {
 			return false, errors.New("number of matchers != number of arguments")
 		}
 		for i, arg := range args {
-			if r, err := m.ns[i].run(arg); !r || err != nil {
+			if r, err := m.ns[i].run(arg, i); !r || err != nil {
 				return r, err
 			}
 		}
@@ -65,9 +65,10 @@ func (m *exprMatcher) run(e celast.Expr) (bool, error) {
 
 func mkConstExprMatcher(s *structMatcher) *exprMatcher {
 	return &exprMatcher{
-		f: func(e celast.Expr) (bool, []celast.Expr) {
+		f: func(e celast.Expr, i int) (bool, []celast.Expr) {
 			if e.Kind() == celast.LiteralKind {
 				s.constExpr = e
+				s.constArgNumber = i
 				return true, nil
 			}
 			return false, nil
@@ -77,7 +78,7 @@ func mkConstExprMatcher(s *structMatcher) *exprMatcher {
 
 func mkStructIndexerExprMatcher(s *structMatcher) *exprMatcher {
 	return &exprMatcher{
-		f: func(e celast.Expr) (bool, []celast.Expr) {
+		f: func(e celast.Expr, i int) (bool, []celast.Expr) {
 			ex := e
 			selExpr := ex.AsSelect()
 			if ex.Kind() == celast.SelectKind {
@@ -92,7 +93,7 @@ func mkStructIndexerExprMatcher(s *structMatcher) *exprMatcher {
 		},
 		ns: []*exprMatcher{
 			{
-				f: func(e celast.Expr) (bool, []celast.Expr) {
+				f: func(e celast.Expr, i int) (bool, []celast.Expr) {
 					structExpr := e.AsMap()
 					if e.Kind() == celast.MapKind {
 						s.mapExpr = structExpr
@@ -102,13 +103,14 @@ func mkStructIndexerExprMatcher(s *structMatcher) *exprMatcher {
 				},
 			},
 			{
-				f: func(e celast.Expr) (bool, []celast.Expr) {
+				f: func(e celast.Expr, i int) (bool, []celast.Expr) {
 					if e.Kind() == celast.SelectKind {
 						s.indexerExpr = e
 						return true, nil
 					}
 					return false, nil
 				},
+				ns: []*exprMatcher{},
 			},
 		},
 	}
@@ -117,16 +119,17 @@ func mkStructIndexerExprMatcher(s *structMatcher) *exprMatcher {
 // expression: indexExpr <function> <const>
 // indexExpr: structExpr[indexerExpr].
 type structMatcher struct {
-	mapExpr     celast.MapExpr
-	indexerExpr celast.Expr
-	constExpr   celast.Expr
-	rootMatch   *exprMatcher
-	function    string
-	field       string // optional field. E.g. P.attr[R.id].role == "OWNER"
+	mapExpr        celast.MapExpr
+	indexerExpr    celast.Expr
+	constExpr      celast.Expr
+	constArgNumber int
+	rootMatch      *exprMatcher
+	function       string
+	field          string // optional field. E.g. P.attr[R.id].role == "OWNER"
 }
 
 func (s *structMatcher) Process(_ context.Context, e celast.Expr) (bool, celast.Expr, error) {
-	r, err := s.rootMatch.run(e)
+	r, err := s.rootMatch.run(e, 0)
 	if err != nil || !r {
 		return false, nil, err
 	}
@@ -157,7 +160,13 @@ func (s *structMatcher) Process(_ context.Context, e celast.Expr) (bool, celast.
 		if s.field != "" {
 			v = internal.MkSelectExpr(item.value, s.field)
 		}
-		opts = append(opts, mkOption(s.function, item.key, v, s.indexerExpr, s.constExpr))
+		var option celast.Expr
+		if s.function == operators.Equals || s.function == operators.NotEquals || s.constArgNumber == 0 {
+			option = mkOption(s.function, item.key, v, s.indexerExpr, s.constExpr)
+		} else {
+			option = mkOption(s.function, item.key, s.constExpr, s.indexerExpr, v)
+		}
+		opts = append(opts, option)
 	}
 	n := len(opts)
 	if n == 0 {
@@ -182,7 +191,7 @@ var supportedOps = map[string]struct{}{
 func newExpressionProcessor(p *partialEvaluator) expressionProcessor {
 	s1 := new(structMatcher)
 	s1.rootMatch = &exprMatcher{
-		f: func(e celast.Expr) (res bool, args []celast.Expr) {
+		f: func(e celast.Expr, i int) (res bool, args []celast.Expr) {
 			ce := e.AsCall()
 			if e.Kind() == celast.CallKind && len(ce.Args()) == 2 {
 				if _, ok := supportedOps[ce.FunctionName()]; ok {
@@ -199,7 +208,7 @@ func newExpressionProcessor(p *partialEvaluator) expressionProcessor {
 	}
 	s2 := new(structMatcher)
 	s2.rootMatch = &exprMatcher{
-		f: func(e celast.Expr) (res bool, args []celast.Expr) {
+		f: func(e celast.Expr, i int) (res bool, args []celast.Expr) {
 			ce := e.AsCall()
 			if e.Kind() == celast.CallKind && len(ce.Args()) == 2 && ce.FunctionName() == operators.In {
 				s2.function = ce.FunctionName()
@@ -217,7 +226,7 @@ func newExpressionProcessor(p *partialEvaluator) expressionProcessor {
 		partialEvaluator: p,
 	}
 	s3.rootMatcher = &exprMatcher{
-		f: func(e celast.Expr) (bool, []celast.Expr) {
+		f: func(e celast.Expr, i int) (bool, []celast.Expr) {
 			if e.Kind() != celast.ComprehensionKind {
 				return false, nil
 			}
@@ -254,17 +263,12 @@ func mkLogicalAnd(args []celast.Expr) celast.Expr {
 	return internal.MkCallExpr(operators.LogicalAnd, args[0], mkLogicalAnd(args[1:]))
 }
 
-func mkOption(op string, key, val, expr, constExpr celast.Expr) celast.Expr {
+func mkOption(op string, key, val, expr, expr2 celast.Expr) celast.Expr {
 	if op == "" {
 		panic("mkOption: operation is empty")
 	}
 	lhs := internal.MkCallExpr(operators.Equals, expr, key)
-	var rhs celast.Expr
-	if op == operators.Equals || op == operators.NotEquals || op == operators.In {
-		rhs = internal.MkCallExpr(op, constExpr, val) // preserving backward compatibility
-	} else {
-		rhs = internal.MkCallExpr(op, val, constExpr)
-	}
+	rhs := internal.MkCallExpr(op, expr2, val)
 	return internal.MkCallExpr(operators.LogicalAnd, lhs, rhs)
 }
 
@@ -314,7 +318,7 @@ func containsOnlyKnownValues(expr celast.Expr) bool {
 }
 
 func (l *lambdaMatcher) Process(ctx context.Context, e celast.Expr) (bool, celast.Expr, error) {
-	r, err := l.rootMatcher.run(e)
+	r, err := l.rootMatcher.run(e, 0)
 	if err != nil || !r {
 		return false, nil, err
 	}
