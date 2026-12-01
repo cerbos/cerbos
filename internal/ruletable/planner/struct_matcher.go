@@ -126,6 +126,7 @@ type structMatcher struct {
 }
 
 func (s *structMatcher) Process(_ context.Context, e celast.Expr) (bool, celast.Expr, error) {
+	s.field = ""
 	r, err := s.rootMatch.run(e)
 	if err != nil || !r {
 		return false, nil, err
@@ -157,7 +158,13 @@ func (s *structMatcher) Process(_ context.Context, e celast.Expr) (bool, celast.
 		if s.field != "" {
 			v = internal.MkSelectExpr(item.value, s.field)
 		}
-		opts = append(opts, mkOption(s.function, item.key, v, s.indexerExpr, s.constExpr))
+		var option celast.Expr
+		if s.function == operators.In {
+			option = mkOption(s.function, item.key, s.indexerExpr, s.constExpr, v)
+		} else {
+			option = mkOption(s.function, item.key, s.indexerExpr, v, s.constExpr)
+		}
+		opts = append(opts, option)
 	}
 	n := len(opts)
 	if n == 0 {
@@ -254,12 +261,12 @@ func mkLogicalAnd(args []celast.Expr) celast.Expr {
 	return internal.MkCallExpr(operators.LogicalAnd, args[0], mkLogicalAnd(args[1:]))
 }
 
-func mkOption(op string, key, val, expr, constExpr celast.Expr) celast.Expr {
+func mkOption(op string, key, expr, valL, valR celast.Expr) celast.Expr {
 	if op == "" {
 		panic("mkOption: operation is empty")
 	}
 	lhs := internal.MkCallExpr(operators.Equals, expr, key)
-	rhs := internal.MkCallExpr(op, constExpr, val)
+	rhs := internal.MkCallExpr(op, valL, valR)
 	return internal.MkCallExpr(operators.LogicalAnd, lhs, rhs)
 }
 

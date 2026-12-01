@@ -19,6 +19,9 @@ principal:
   roles:
     - USER
   attr:
+    levels:
+      alpha: 1
+      beta: 5
     workspaceRolesMap:
       "1":
         - ADMIN
@@ -295,3 +298,43 @@ tests:
                               - large
       matchedScopes:
         match_by: ""
+
+  - resource:
+      kind: report_with_map
+      policyVersion: default
+    action: view_by_level
+    want:
+      filter:
+        kind: KIND_CONDITIONAL
+        condition:
+          expression:
+            operator: eq
+            operands:
+              - variable: request.resource.attr.team
+              - value: "beta"
+      matchedScopes:
+        view_by_level: ""
+
+  - resource:
+      kind: report_with_map
+      policyVersion: default
+      attr:
+        team: beta
+    action: view_by_level
+    want:
+      filter:
+        kind: KIND_ALWAYS_ALLOWED
+      matchedScopes:
+        view_by_level: ""
+
+  - resource:
+      kind: report_with_map
+      policyVersion: default
+      attr:
+        team: alpha
+    action: view_by_level
+    want:
+      filter:
+        kind: KIND_ALWAYS_DENIED
+      matchedScopes:
+        view_by_level: ""

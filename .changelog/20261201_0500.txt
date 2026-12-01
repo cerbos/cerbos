@@ -1,0 +1,3 @@
+type:fix
+Fix operand order of comparison operators on map lookups in query plans
+The query planner swapped the operands of the `<`, `<=`, `>` and `>=` operators when a condition compared a map lookup keyed by a resource attribute with a constant, for example `P.attr.levels[R.attr.team] >= 3`. As a result, `PlanResources` could return a filter that did not match the decisions made by `CheckResources`.

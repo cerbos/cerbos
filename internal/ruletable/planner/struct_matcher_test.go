@@ -22,7 +22,27 @@ func TestStructMatcher(t *testing.T) {
 	}{
 		{
 			expr: "{\"a\": 3}[R.attr.Id] == 4",
-			want: `R.attr.Id == "a" && 4 == 3`,
+			want: `R.attr.Id == "a" && 3 == 4`,
+		},
+		{
+			expr: "{\"a\": 3}[R.attr.Id] < 4",
+			want: `R.attr.Id == "a" && 3 < 4`,
+		},
+		{
+			expr: "{\"a\": 3}[R.attr.Id] != 4",
+			want: `R.attr.Id == "a" && 3 != 4`,
+		},
+		{
+			expr: `{"alpha": 1, "beta": 5}[R.attr.team] >= 3`,
+			want: `R.attr.team == "alpha" && 1 >= 3 || R.attr.team == "beta" && 5 >= 3`,
+		},
+		{
+			expr: `{"a1": {"level": 3}}[R.id].level > 2`,
+			want: `R.id == "a1" && {"level": 3}.level > 2`,
+		},
+		{
+			expr: "{\"a\": 3}[R.attr.Id] <= 4", // the field of the previous expression must not leak into this one
+			want: `R.attr.Id == "a" && 3 <= 4`,
 		},
 		{
 			expr: "4 == {\"a\": 3}[R.attr.Id]", // can't swap args
@@ -32,7 +52,7 @@ func TestStructMatcher(t *testing.T) {
 		},
 		{
 			expr: `{"a1": {"role": "OWNER"}}[R.id].role == "OWNER"`,
-			want: `R.id == "a1" && "OWNER" == {"role": "OWNER"}.role`,
+			want: `R.id == "a1" && {"role": "OWNER"}.role == "OWNER"`,
 		},
 		{
 			expr: "P.attr.anyMap[R.attr.Id][R.attr.value]",
