@@ -91,6 +91,14 @@ resourcePolicy:
         match:
           expr: ("ADMIN" in P.attr.workspaceRolesMap[R.attr.location_id])
     - actions:
+        - view_by_level
+      effect: EFFECT_ALLOW
+      roles:
+        - USER
+      condition:
+        match:
+          expr: P.attr.levels[R.attr.team] >= 3
+    - actions:
         - delete_easily
       effect: EFFECT_ALLOW
       derivedRoles:
