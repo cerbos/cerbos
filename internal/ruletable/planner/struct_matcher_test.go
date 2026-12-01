@@ -22,7 +22,7 @@ func TestStructMatcher(t *testing.T) {
 	}{
 		{
 			expr: "{\"a\": 3}[R.attr.Id] == 4",
-			want: `R.attr.Id == "a" && 4 == 3`,
+			want: `R.attr.Id == "a" && 3 == 4`,
 		},
 		{
 			expr: "{\"a\": 3}[R.attr.Id] < 4",
@@ -30,7 +30,7 @@ func TestStructMatcher(t *testing.T) {
 		},
 		{
 			expr: "{\"a\": 3}[R.attr.Id] != 4",
-			want: `R.attr.Id == "a" && 4 != 3`,
+			want: `R.attr.Id == "a" && 3 != 4`,
 		},
 		{
 			expr: `{"alpha": 1, "beta": 5}[R.attr.team] >= 3`,
@@ -52,7 +52,7 @@ func TestStructMatcher(t *testing.T) {
 		},
 		{
 			expr: `{"a1": {"role": "OWNER"}}[R.id].role == "OWNER"`,
-			want: `R.id == "a1" && "OWNER" == {"role": "OWNER"}.role`,
+			want: `R.id == "a1" && {"role": "OWNER"}.role == "OWNER"`,
 		},
 		{
 			expr: "P.attr.anyMap[R.attr.Id][R.attr.value]",

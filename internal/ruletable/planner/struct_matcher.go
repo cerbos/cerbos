@@ -158,13 +158,10 @@ func (s *structMatcher) Process(_ context.Context, e celast.Expr) (bool, celast.
 		if s.field != "" {
 			v = internal.MkSelectExpr(item.value, s.field)
 		}
-		// Ordering operators are not symmetric, so the map value must stay on the left as in the source expression.
-		// ==, != keep the constant on the left for backward compatibility, `in` needs that order for correctness.
-		switch s.function {
-		case operators.Less, operators.LessEquals, operators.Greater, operators.GreaterEquals:
-			opts = append(opts, mkOption(s.function, item.key, s.indexerExpr, v, s.constExpr))
-		default:
+		if s.function == operators.In {
 			opts = append(opts, mkOption(s.function, item.key, s.indexerExpr, s.constExpr, v))
+		} else {
+			opts = append(opts, mkOption(s.function, item.key, s.indexerExpr, v, s.constExpr))
 		}
 	}
 	n := len(opts)
