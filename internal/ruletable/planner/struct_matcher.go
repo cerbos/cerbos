@@ -126,7 +126,6 @@ type structMatcher struct {
 }
 
 func (s *structMatcher) Process(_ context.Context, e celast.Expr) (bool, celast.Expr, error) {
-	// the matchers capture into s, so clear what an earlier call may have left behind
 	s.field = ""
 	r, err := s.rootMatch.run(e)
 	if err != nil || !r {
@@ -160,7 +159,7 @@ func (s *structMatcher) Process(_ context.Context, e celast.Expr) (bool, celast.
 			v = internal.MkSelectExpr(item.value, s.field)
 		}
 		// Ordering operators are not symmetric, so the map value must stay on the left as in the source expression.
-		// The others (==, != and in) keep the constant on the left.
+		// ==, != keep the constant on the left for backward compatibility, `in` needs that order for correctness.
 		switch s.function {
 		case operators.Less, operators.LessEquals, operators.Greater, operators.GreaterEquals:
 			opts = append(opts, mkOption(s.function, item.key, s.indexerExpr, v, s.constExpr))
