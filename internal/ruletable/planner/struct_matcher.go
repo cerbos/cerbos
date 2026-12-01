@@ -158,11 +158,13 @@ func (s *structMatcher) Process(_ context.Context, e celast.Expr) (bool, celast.
 		if s.field != "" {
 			v = internal.MkSelectExpr(item.value, s.field)
 		}
+		var option celast.Expr
 		if s.function == operators.In {
-			opts = append(opts, mkOption(s.function, item.key, s.indexerExpr, s.constExpr, v))
+			option = mkOption(s.function, item.key, s.indexerExpr, s.constExpr, v)
 		} else {
-			opts = append(opts, mkOption(s.function, item.key, s.indexerExpr, v, s.constExpr))
+			option = mkOption(s.function, item.key, s.indexerExpr, v, s.constExpr)
 		}
+		opts = append(opts, option)
 	}
 	n := len(opts)
 	if n == 0 {
