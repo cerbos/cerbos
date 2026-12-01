@@ -73,27 +73,34 @@ func validateResourcePolicy(rp *policyv1.ResourcePolicy, sc parser.SourceCtx) (o
 			outErr = errors.Join(outErr, newValidationError(fmt.Sprintf("rule %s does not specify any roles or derived roles to match", ruleName), pos, context))
 		}
 
-		// check for name clashes
-		if rule.Name == "" {
-			continue
-		}
-
-		if idx, exists := ruleNames[rule.Name]; exists {
+		name := namer.ResourceRuleName(rule, i+1)
+		if idx, exists := ruleNames[name]; exists {
 			pos, context := sc.PositionAndContextForValueAtProtoPath(ResourcePolicyRuleProtoPath(i))
 			var msg string
 			if prev := sc.PositionOfValueAtProtoPath(ResourcePolicyRuleProtoPath(idx - 1)); prev != nil {
-				msg = fmt.Sprintf("duplicate rule name %q: rule #%d has the same name as rule #%d defined at %d:%d", rule.Name, i+1, idx, prev.GetLine(), prev.GetColumn())
+				msg = fmt.Sprintf("duplicate rule name %q: rule #%d has the same name as rule #%d defined at %d:%d", name, i+1, idx, prev.GetLine(), prev.GetColumn())
 			} else {
-				msg = fmt.Sprintf("duplicate rule name %q: rule #%d has the same name as rule #%d", rule.Name, i+1, idx)
+				msg = fmt.Sprintf("duplicate rule name %q: rule #%d has the same name as rule #%d", name, i+1, idx)
+			}
+
+			switch {
+			case rule.Name == "":
+				msg += unnamedRuleNote("rule", i+1)
+			case rp.Rules[idx-1].Name == "":
+				msg += unnamedRuleNote("rule", idx)
 			}
 
 			outErr = errors.Join(outErr, newValidationError(msg, pos, context))
 		} else {
-			ruleNames[rule.Name] = i + 1
+			ruleNames[name] = i + 1
 		}
 	}
 
 	return outErr
+}
+
+func unnamedRuleNote(kind string, ruleNum int) string {
+	return fmt.Sprintf(" (%s #%d is unnamed and this is the name generated for it)", kind, ruleNum)
 }
 
 func validatePrincipalPolicy(rp *policyv1.PrincipalPolicy, sc parser.SourceCtx) (outErr error) {
@@ -115,22 +122,26 @@ func validatePrincipalPolicy(rp *policyv1.PrincipalPolicy, sc parser.SourceCtx) 
 
 		ruleNames := make(map[string]int, len(resourceRules.Actions))
 		for j, actionRule := range resourceRules.Actions {
-			if actionRule.Name == "" {
-				continue
-			}
-
-			if idx, exists := ruleNames[actionRule.Name]; exists {
+			name := namer.PrincipalResourceActionRuleName(actionRule, resourceRules.Resource, j+1)
+			if idx, exists := ruleNames[name]; exists {
 				pos, context := sc.PositionAndContextForValueAtProtoPath(PrincipalPolicyActionRuleProtoPath(i, j))
 				var msg string
 				if prev := sc.PositionOfValueAtProtoPath(PrincipalPolicyActionRuleProtoPath(i, idx-1)); prev != nil {
-					msg = fmt.Sprintf("duplicate action rule name %q: action rule #%d for resource %q has the same name as action rule #%d defined at %d:%d", actionRule.Name, j+1, resourceRules.Resource, idx, prev.GetLine(), prev.GetColumn())
+					msg = fmt.Sprintf("duplicate action rule name %q: action rule #%d for resource %q has the same name as action rule #%d defined at %d:%d", name, j+1, resourceRules.Resource, idx, prev.GetLine(), prev.GetColumn())
 				} else {
-					msg = fmt.Sprintf("duplicate action rule name %q: action rule #%d for resource %q has the same name as action rule #%d", actionRule.Name, j+1, resourceRules.Resource, idx)
+					msg = fmt.Sprintf("duplicate action rule name %q: action rule #%d for resource %q has the same name as action rule #%d", name, j+1, resourceRules.Resource, idx)
+				}
+
+				switch {
+				case actionRule.Name == "":
+					msg += unnamedRuleNote("action rule", j+1)
+				case resourceRules.Actions[idx-1].Name == "":
+					msg += unnamedRuleNote("action rule", idx)
 				}
 
 				outErr = errors.Join(outErr, newValidationError(msg, pos, context))
 			} else {
-				ruleNames[actionRule.Name] = j + 1
+				ruleNames[name] = j + 1
 			}
 		}
 	}
