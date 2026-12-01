@@ -181,7 +181,7 @@ func addPrincipalPolicy(rt *runtimev1.RuleTable, rpps *runtimev1.RunnablePrincip
 	}
 
 	for resource, resourceRules := range p.ResourceRules {
-		for _, rule := range resourceRules.ActionRules {
+		for ruleIdx, rule := range resourceRules.ActionRules {
 			emitOutput := rule.EmitOutput
 			if emitOutput == nil && rule.Output != nil { //nolint:staticcheck
 				emitOutput = &runtimev1.Output{
@@ -223,6 +223,7 @@ func addPrincipalPolicy(rt *runtimev1.RuleTable, rpps *runtimev1.RunnablePrincip
 					Version:   rpps.Meta.Version,
 					Scope:     p.Scope,
 					RuleName:  rule.Name,
+					RuleId:    uint32(ruleIdx), //nolint:gosec
 				},
 				PolicyKind: policyv1.Kind_KIND_PRINCIPAL,
 			}
@@ -296,7 +297,7 @@ func addResourcePolicy(rt *runtimev1.RuleTable, rrps *runtimev1.RunnableResource
 		})
 	}
 
-	for _, rule := range p.Rules {
+	for ruleIdx, rule := range p.Rules {
 		emitOutput := rule.EmitOutput
 		if emitOutput == nil && rule.Output != nil { //nolint:staticcheck
 			emitOutput = &runtimev1.Output{
@@ -336,6 +337,7 @@ func addResourcePolicy(rt *runtimev1.RuleTable, rrps *runtimev1.RunnableResource
 						Version:  rrps.Meta.Version,
 						Scope:    p.Scope,
 						RuleName: rule.Name,
+						RuleId:   uint32(ruleIdx), //nolint:gosec
 					},
 					PolicyKind: policyv1.Kind_KIND_RESOURCE,
 				}
@@ -393,6 +395,7 @@ func addResourcePolicy(rt *runtimev1.RuleTable, rrps *runtimev1.RunnableResource
 								Version:     rrps.Meta.Version,
 								Scope:       p.Scope,
 								RuleName:    rule.Name,
+								RuleId:      uint32(ruleIdx), //nolint:gosec
 							},
 							PolicyKind: policyv1.Kind_KIND_RESOURCE,
 						}
