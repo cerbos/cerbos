@@ -5,7 +5,6 @@ package hub_test
 
 import (
 	"encoding/hex"
-	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -23,130 +22,65 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 )
 
-const (
-	legacyBundleName    = "bundle.crbp"
-	ruleTableBundleName = "bundle.crrts"
-)
-
 func TestLocalSource(t *testing.T) {
-	t.Run("legacy", func(t *testing.T) {
-		tctx := mkTestCtx(t, bundlev2.BundleType_BUNDLE_TYPE_LEGACY)
-		ls := mkLocalSource(t, tctx)
+	tctx := mkTestCtx(t)
+	ls := mkLocalSource(t, tctx)
 
-		mb, err := os.ReadFile(filepath.Join(tctx.rootDir, "manifest.json"))
-		require.NoError(t, err)
+	mb, err := os.ReadFile(filepath.Join(tctx.rootDir, "manifest.json"))
+	require.NoError(t, err)
 
-		manifest := &bundlev2.Manifest{}
-		require.NoError(t, protojson.Unmarshal(mb, manifest))
+	manifest := &bundlev2.Manifest{}
+	require.NoError(t, protojson.Unmarshal(mb, manifest))
 
-		t.Run("original", runLocalSourceTests(ls, tctx.bundleType, manifest.PolicyIndex, manifest.Schemas))
-		require.NoError(t, ls.Reload(t.Context()), "Failed to reload local source")
-		t.Run("reloaded", runLocalSourceTests(ls, tctx.bundleType, manifest.PolicyIndex, manifest.Schemas))
+	t.Run("original", runLocalSourceTests(ls, manifest.PolicyIndex, manifest.Schemas))
+	require.NoError(t, ls.Reload(t.Context()), "Failed to reload local source")
+	t.Run("reloaded", runLocalSourceTests(ls, manifest.PolicyIndex, manifest.Schemas))
 
-		t.Run("repoStats", runRepoStatsTest(ls, storage.RepoStats{
-			PolicyCount: map[policy.Kind]int{
-				policy.PrincipalKind:  11,
-				policy.ResourceKind:   30,
-				policy.RolePolicyKind: 8,
-			},
-			ConditionCount: map[policy.Kind]int{
-				policy.PrincipalKind:  10,
-				policy.ResourceKind:   63,
-				policy.RolePolicyKind: 2,
-			},
-			RuleCount: map[policy.Kind]int{
-				policy.PrincipalKind:  43,
-				policy.ResourceKind:   155,
-				policy.RolePolicyKind: 11,
-			},
-			MaxConditionCount: map[policy.Kind]int{
-				policy.PrincipalKind:  3,
-				policy.ResourceKind:   7,
-				policy.RolePolicyKind: 1,
-			},
-			MaxRuleCount: map[policy.Kind]int{
-				policy.PrincipalKind:  11,
-				policy.ResourceKind:   17,
-				policy.RolePolicyKind: 2,
-			},
-			AvgConditionCount: map[policy.Kind]float64{
-				policy.PrincipalKind:  0.9090909090909091,
-				policy.ResourceKind:   2.1,
-				policy.RolePolicyKind: 0.25,
-			},
-			AvgRuleCount: map[policy.Kind]float64{
-				policy.PrincipalKind:  3.909090909090909,
-				policy.ResourceKind:   5.166666666666665,
-				policy.RolePolicyKind: 1.375,
-			},
-			DistinctActionCount:   46,
-			DistinctResourceCount: 18,
-			SchemaCount:           3,
-			HasOutput:             true,
-			HasScopedPolicies:     true,
-		}))
-	})
-
-	t.Run("ruleTable", func(t *testing.T) {
-		tctx := mkTestCtx(t, bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE)
-		ls := mkLocalSource(t, tctx)
-
-		mb, err := os.ReadFile(filepath.Join(tctx.rootDir, "manifest.json"))
-		require.NoError(t, err)
-
-		manifest := &bundlev2.Manifest{}
-		require.NoError(t, protojson.Unmarshal(mb, manifest))
-
-		t.Run("original", runLocalSourceTests(ls, tctx.bundleType, manifest.PolicyIndex, manifest.Schemas))
-		require.NoError(t, ls.Reload(t.Context()), "Failed to reload local source")
-		t.Run("reloaded", runLocalSourceTests(ls, tctx.bundleType, manifest.PolicyIndex, manifest.Schemas))
-
-		t.Run("repoStats", runRepoStatsTest(ls, storage.RepoStats{
-			PolicyCount: map[policy.Kind]int{
-				policy.PrincipalKind:  11,
-				policy.ResourceKind:   30,
-				policy.RolePolicyKind: 8,
-			},
-			ConditionCount: map[policy.Kind]int{
-				policy.PrincipalKind:  4,
-				policy.ResourceKind:   36,
-				policy.RolePolicyKind: 2,
-			},
-			RuleCount: map[policy.Kind]int{
-				policy.PrincipalKind:  20,
-				policy.ResourceKind:   79,
-				policy.RolePolicyKind: 11,
-			},
-			MaxConditionCount: map[policy.Kind]int{
-				policy.PrincipalKind:  2,
-				policy.ResourceKind:   6,
-				policy.RolePolicyKind: 1,
-			},
-			MaxRuleCount: map[policy.Kind]int{
-				policy.PrincipalKind:  6,
-				policy.ResourceKind:   12,
-				policy.RolePolicyKind: 2,
-			},
-			AvgConditionCount: map[policy.Kind]float64{
-				policy.PrincipalKind:  0.36363636363636365,
-				policy.ResourceKind:   1.2000000000000002,
-				policy.RolePolicyKind: 0.25,
-			},
-			AvgRuleCount: map[policy.Kind]float64{
-				policy.PrincipalKind:  1.8181818181818181,
-				policy.ResourceKind:   2.6333333333333333,
-				policy.RolePolicyKind: 1.375,
-			},
-			DistinctActionCount:   46,
-			DistinctResourceCount: 18,
-			SchemaCount:           3,
-			HasOutput:             true,
-			HasScopedPolicies:     true,
-		}))
-	})
+	t.Run("repoStats", runRepoStatsTest(ls, storage.RepoStats{
+		PolicyCount: map[policy.Kind]int{
+			policy.PrincipalKind:  11,
+			policy.ResourceKind:   30,
+			policy.RolePolicyKind: 8,
+		},
+		ConditionCount: map[policy.Kind]int{
+			policy.PrincipalKind:  4,
+			policy.ResourceKind:   36,
+			policy.RolePolicyKind: 2,
+		},
+		RuleCount: map[policy.Kind]int{
+			policy.PrincipalKind:  20,
+			policy.ResourceKind:   79,
+			policy.RolePolicyKind: 11,
+		},
+		MaxConditionCount: map[policy.Kind]int{
+			policy.PrincipalKind:  2,
+			policy.ResourceKind:   6,
+			policy.RolePolicyKind: 1,
+		},
+		MaxRuleCount: map[policy.Kind]int{
+			policy.PrincipalKind:  6,
+			policy.ResourceKind:   12,
+			policy.RolePolicyKind: 2,
+		},
+		AvgConditionCount: map[policy.Kind]float64{
+			policy.PrincipalKind:  0.36363636363636365,
+			policy.ResourceKind:   1.2000000000000002,
+			policy.RolePolicyKind: 0.25,
+		},
+		AvgRuleCount: map[policy.Kind]float64{
+			policy.PrincipalKind:  1.8181818181818181,
+			policy.ResourceKind:   2.6333333333333333,
+			policy.RolePolicyKind: 1.375,
+		},
+		DistinctActionCount:   46,
+		DistinctResourceCount: 18,
+		SchemaCount:           3,
+		HasOutput:             true,
+		HasScopedPolicies:     true,
+	}))
 }
 
-func runLocalSourceTests(have *hub.LocalSource, bundleType bundlev2.BundleType, policyIndex map[string]string, schemas []string) func(*testing.T) {
+func runLocalSourceTests(have *hub.LocalSource, policyIndex map[string]string, schemas []string) func(*testing.T) {
 	return func(t *testing.T) {
 		t.Run("listPolicyIDs", func(t *testing.T) {
 			havePolicies, err := have.ListPolicyIDs(t.Context(), storage.ListPolicyIDsParams{IncludeDisabled: true})
@@ -158,24 +92,6 @@ func runLocalSourceTests(have *hub.LocalSource, bundleType bundlev2.BundleType, 
 			}
 		})
 
-		t.Run("inspectPolicies", func(t *testing.T) {
-			if bundleType == bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE {
-				t.Skip()
-			}
-
-			results, err := have.InspectPolicies(t.Context(), storage.ListPolicyIDsParams{IncludeDisabled: true})
-			require.NoError(t, err)
-
-			for policyKey, h := range results {
-				mID := namer.GenModuleIDFromFQN(namer.FQNFromPolicyKey(policyKey))
-				ps, err := have.GetFirstMatch(t.Context(), []namer.ModuleID{mID})
-				require.NoError(t, err)
-
-				expected := policy.ListPolicySetActions(ps)
-				require.ElementsMatch(t, expected, h.Actions)
-			}
-		})
-
 		t.Run("listSchemaIDs", func(t *testing.T) {
 			haveSchemas, err := have.ListSchemaIDs(t.Context())
 			require.NoError(t, err)
@@ -184,29 +100,6 @@ func runLocalSourceTests(have *hub.LocalSource, bundleType bundlev2.BundleType, 
 			for _, s := range haveSchemas {
 				require.Contains(t, schemas, s)
 			}
-		})
-
-		t.Run("getFirstMatch", func(t *testing.T) {
-			if bundleType == bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE {
-				t.Skip()
-			}
-			blahMod := namer.GenModuleIDFromFQN("blah")
-
-			t.Run("existing", func(t *testing.T) {
-				for fqn := range policyIndex {
-					modID := namer.GenModuleIDFromFQN(fqn)
-					havePolicy, err := have.GetFirstMatch(t.Context(), []namer.ModuleID{blahMod, modID})
-					require.NoError(t, err, "Failed to get policy set for %q", fqn)
-					require.NotNil(t, havePolicy, "Policy set %q is nil", fqn)
-					require.Equal(t, havePolicy.Fqn, fqn, "FQN mismatch for policy set %q", fqn)
-				}
-			})
-
-			t.Run("nonExisting", func(t *testing.T) {
-				havePolicy, err := have.GetFirstMatch(t.Context(), []namer.ModuleID{blahMod})
-				require.NoError(t, err)
-				require.Nil(t, havePolicy)
-			})
 		})
 
 		t.Run("loadSchema", func(t *testing.T) {
@@ -249,31 +142,22 @@ type testCtx struct {
 	rootDir    string
 	scratchDir string
 	bundlePath string
-	bundleType bundlev2.BundleType
 }
 
-func mkTestCtx(t *testing.T, bundleType bundlev2.BundleType) testCtx {
+func mkTestCtx(t *testing.T) testCtx {
 	t.Helper()
 
 	tempDir := t.TempDir()
 	scratchDir := filepath.Join(tempDir, "scratch")
 	require.NoError(t, os.MkdirAll(scratchDir, 0o774))
 
-	suffix := "legacy"
-	if bundleType == bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE {
-		suffix = "ruletable"
-	}
+	rootDir := test.PathToDir(t, "bundle")
+	bundlePath := filepath.Join(rootDir, "bundle.crrts")
 
-	rootDir := test.PathToDir(t, filepath.Join("bundle", fmt.Sprintf("v2_%s", suffix)))
-	bundlePath := filepath.Join(rootDir, legacyBundleName)
-	if bundleType == bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE {
-		bundlePath = filepath.Join(rootDir, ruleTableBundleName)
-	}
 	return testCtx{
 		rootDir:    rootDir,
 		bundlePath: bundlePath,
 		scratchDir: scratchDir,
-		bundleType: bundleType,
 	}
 }
 
