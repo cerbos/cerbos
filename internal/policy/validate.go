@@ -100,7 +100,7 @@ func validateResourcePolicy(rp *policyv1.ResourcePolicy, sc parser.SourceCtx) (o
 }
 
 func unnamedRuleNote(kind string, ruleNum int) string {
-	return fmt.Sprintf(" (%s #%d is unnamed and this is the name generated for it)", kind, ruleNum)
+	return fmt.Sprintf(" (Clashes with the default system generated name for unnamed rule %s #%d)", kind, ruleNum)
 }
 
 func validatePrincipalPolicy(rp *policyv1.PrincipalPolicy, sc parser.SourceCtx) (outErr error) {
