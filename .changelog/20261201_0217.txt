@@ -1,0 +1,3 @@
+type:fix
+Reject rule names that clash with generated rule names
+An explicit rule name could be the same as the name generated for an unnamed rule in the same resource or principal policy, such as rule-002. The two rules then shared a condition result within a request, so the decision could depend on the order of the actions. Such policies now fail validation with a duplicate rule name error.
