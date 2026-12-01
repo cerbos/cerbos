@@ -162,9 +162,9 @@ func (s *structMatcher) Process(_ context.Context, e celast.Expr) (bool, celast.
 		}
 		var option celast.Expr
 		if s.function == operators.Equals || s.function == operators.NotEquals || s.constArgNumber == 0 {
-			option = mkOption(s.function, item.key, v, s.indexerExpr, s.constExpr)
+			option = mkOption(s.function, item.key, s.indexerExpr, s.constExpr, v)
 		} else {
-			option = mkOption(s.function, item.key, s.constExpr, s.indexerExpr, v)
+			option = mkOption(s.function, item.key, s.indexerExpr, v, s.constExpr)
 		}
 		opts = append(opts, option)
 	}
@@ -263,12 +263,12 @@ func mkLogicalAnd(args []celast.Expr) celast.Expr {
 	return internal.MkCallExpr(operators.LogicalAnd, args[0], mkLogicalAnd(args[1:]))
 }
 
-func mkOption(op string, key, val, expr, expr2 celast.Expr) celast.Expr {
+func mkOption(op string, key, expr, valL, valR celast.Expr) celast.Expr {
 	if op == "" {
 		panic("mkOption: operation is empty")
 	}
 	lhs := internal.MkCallExpr(operators.Equals, expr, key)
-	rhs := internal.MkCallExpr(op, expr2, val)
+	rhs := internal.MkCallExpr(op, valL, valR)
 	return internal.MkCallExpr(operators.LogicalAnd, lhs, rhs)
 }
 
