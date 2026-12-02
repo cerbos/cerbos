@@ -3,41 +3,41 @@
 wantErrList:
   loadFailures:
     - error: |-
-        duplicate action rule name "doc_rule-002": action rule #2 for resource "doc" has the same name as action rule #1 defined at 9:17 (action rule #2 is unnamed and this is the name generated for it)
+        duplicate action rule name "doc_rule-002": action rule #2 for resource "doc" has the same name as action rule #1 defined at 9:17 (Clashes with the default system generated name for unnamed action rule #2)
       file: principal.yaml
       errorDetails:
         message: |-
-          duplicate action rule name "doc_rule-002": action rule #2 for resource "doc" has the same name as action rule #1 defined at 9:17 (action rule #2 is unnamed and this is the name generated for it)
+          duplicate action rule name "doc_rule-002": action rule #2 for resource "doc" has the same name as action rule #1 defined at 9:17 (Clashes with the default system generated name for unnamed action rule #2)
         position:
           line: 13
           column: 17
           path: $.principalPolicy.rules[0].actions[1]
     - error: |-
-        duplicate action rule name "sheet_rule-001": action rule #2 for resource "sheet" has the same name as action rule #1 defined at 21:17 (action rule #1 is unnamed and this is the name generated for it)
+        duplicate action rule name "sheet_rule-001": action rule #2 for resource "sheet" has the same name as action rule #1 defined at 21:17 (Clashes with the default system generated name for unnamed action rule #1)
       file: principal.yaml
       errorDetails:
         message: |-
-          duplicate action rule name "sheet_rule-001": action rule #2 for resource "sheet" has the same name as action rule #1 defined at 21:17 (action rule #1 is unnamed and this is the name generated for it)
+          duplicate action rule name "sheet_rule-001": action rule #2 for resource "sheet" has the same name as action rule #1 defined at 21:17 (Clashes with the default system generated name for unnamed action rule #1)
         position:
           line: 27
           column: 17
           path: $.principalPolicy.rules[1].actions[1]
     - error: |-
-        duplicate rule name "rule-002": rule #2 has the same name as rule #1 defined at 7:9 (rule #2 is unnamed and this is the name generated for it)
+        duplicate rule name "rule-002": rule #2 has the same name as rule #1 defined at 7:9 (Clashes with the default system generated name for unnamed rule #2)
       file: resource_named_first.yaml
       errorDetails:
         message: |-
-          duplicate rule name "rule-002": rule #2 has the same name as rule #1 defined at 7:9 (rule #2 is unnamed and this is the name generated for it)
+          duplicate rule name "rule-002": rule #2 has the same name as rule #1 defined at 7:9 (Clashes with the default system generated name for unnamed rule #2)
         position:
           line: 12
           column: 12
           path: $.resourcePolicy.rules[1]
     - error: |-
-        duplicate rule name "rule-001": rule #2 has the same name as rule #1 defined at 7:12 (rule #1 is unnamed and this is the name generated for it)
+        duplicate rule name "rule-001": rule #2 has the same name as rule #1 defined at 7:12 (Clashes with the default system generated name for unnamed rule #1)
       file: resource_unnamed_first.yaml
       errorDetails:
         message: |-
-          duplicate rule name "rule-001": rule #2 has the same name as rule #1 defined at 7:12 (rule #1 is unnamed and this is the name generated for it)
+          duplicate rule name "rule-001": rule #2 has the same name as rule #1 defined at 7:12 (Clashes with the default system generated name for unnamed rule #1)
         position:
           line: 14
           column: 9
