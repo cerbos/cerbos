@@ -62,6 +62,12 @@
             "null"
           ]
         },
+        "debugListenAddr": {
+          "default": "",
+          "description": "Enable debug listener for development purposes. Not suitable for production.",
+          "title": "debugListenAddr",
+          "type": "string"
+        },
         "grpcPort": {
           "default": 3593,
           "description": "Port to expose the gRPC service on.",
@@ -101,7 +107,8 @@
         "httpPort",
         "grpcPort",
         "logLevel",
-        "prometheusPodAnnotationsEnabled"
+        "prometheusPodAnnotationsEnabled",
+        "debugListenAddr"
       ],
       "title": "cerbos"
     },

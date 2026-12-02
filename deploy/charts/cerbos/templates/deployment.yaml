@@ -65,6 +65,9 @@ spec:
             - "server"
             - "--config=/config/.cerbos.yaml"
             - "--log-level={{ .Values.cerbos.logLevel }}"
+            {{- with .Values.cerbos.debugListenAddr }}
+            - "--debug-listen-addr={{ . }}"
+            {{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.cerbos.httpPort }}

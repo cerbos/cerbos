@@ -363,6 +363,8 @@ cerbos:
   logLevel: INFO
   # Add Prometheus service discovery annotations to the pod.
   prometheusPodAnnotationsEnabled: true
+  # Enable debug listener for development purposes. Not suitable for production.
+  debugListenAddr: ""
   # @schema
   # type: [object, null]
   # additionalProperties: true
