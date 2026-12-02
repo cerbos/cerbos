@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=../.jsonschema/IndexBuilderTestCase.schema.json
+---
+wantErrList:
+  loadFailures:
+    - error: |-
+        duplicate action rule name "doc_rule-002": action rule #2 for resource "doc" has the same name as action rule #1 defined at 9:17 (Clashes with the default system generated name for unnamed action rule #2)
+      file: principal.yaml
+      errorDetails:
+        message: |-
+          duplicate action rule name "doc_rule-002": action rule #2 for resource "doc" has the same name as action rule #1 defined at 9:17 (Clashes with the default system generated name for unnamed action rule #2)
+        position:
+          line: 13
+          column: 17
+          path: $.principalPolicy.rules[0].actions[1]
+    - error: |-
+        duplicate action rule name "sheet_rule-001": action rule #2 for resource "sheet" has the same name as action rule #1 defined at 21:17 (Clashes with the default system generated name for unnamed action rule #1)
+      file: principal.yaml
+      errorDetails:
+        message: |-
+          duplicate action rule name "sheet_rule-001": action rule #2 for resource "sheet" has the same name as action rule #1 defined at 21:17 (Clashes with the default system generated name for unnamed action rule #1)
+        position:
+          line: 27
+          column: 17
+          path: $.principalPolicy.rules[1].actions[1]
+    - error: |-
+        duplicate rule name "rule-002": rule #2 has the same name as rule #1 defined at 7:9 (Clashes with the default system generated name for unnamed rule #2)
+      file: resource_named_first.yaml
+      errorDetails:
+        message: |-
+          duplicate rule name "rule-002": rule #2 has the same name as rule #1 defined at 7:9 (Clashes with the default system generated name for unnamed rule #2)
+        position:
+          line: 12
+          column: 12
+          path: $.resourcePolicy.rules[1]
+    - error: |-
+        duplicate rule name "rule-001": rule #2 has the same name as rule #1 defined at 7:12 (Clashes with the default system generated name for unnamed rule #1)
+      file: resource_unnamed_first.yaml
+      errorDetails:
+        message: |-
+          duplicate rule name "rule-001": rule #2 has the same name as rule #1 defined at 7:12 (Clashes with the default system generated name for unnamed rule #1)
+        position:
+          line: 14
+          column: 9
+          path: $.resourcePolicy.rules[1]
+files:
+  "resource_named_first.yaml": |-
+    ---
+    apiVersion: api.cerbos.dev/v1
+    resourcePolicy:
+      resource: doc
+      version: default
+      rules:
+      - name: rule-002
+        actions: ["view"]
+        effect: EFFECT_ALLOW
+        roles:
+        - user
+      - actions: ["delete"]
+        effect: EFFECT_ALLOW
+        roles:
+        - user
+        condition:
+          match:
+            expr: P.attr.admin == true
+
+  "resource_unnamed_first.yaml": |-
+    ---
+    apiVersion: api.cerbos.dev/v1
+    resourcePolicy:
+      resource: sheet
+      version: default
+      rules:
+      - actions: ["delete"]
+        effect: EFFECT_ALLOW
+        roles:
+        - user
+        condition:
+          match:
+            expr: P.attr.admin == true
+      - name: rule-001
+        actions: ["view"]
+        effect: EFFECT_ALLOW
+        roles:
+        - user
+
+  "principal.yaml": |-
+    ---
+    apiVersion: api.cerbos.dev/v1
+    principalPolicy:
+      principal: carol
+      version: default
+      rules:
+        - resource: doc
+          actions:
+            - action: "view"
+              effect: EFFECT_ALLOW
+              name: doc_rule-002
+
+            - action: "delete"
+              effect: EFFECT_ALLOW
+              condition:
+                match:
+                  expr: P.attr.admin == true
+
+        - resource: sheet
+          actions:
+            - action: "delete"
+              effect: EFFECT_ALLOW
+              condition:
+                match:
+                  expr: P.attr.admin == true
+
+            - action: "view"
+              effect: EFFECT_ALLOW
+              name: sheet_rule-001
+
+            # Generated names include the resource, so this is not a clash.
+            - action: "edit"
+              effect: EFFECT_ALLOW
+              name: doc_rule-001
