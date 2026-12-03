@@ -6,10 +6,7 @@
 package hub
 
 import (
-	"strings"
-
 	policyv1 "github.com/cerbos/cerbos/api/genpb/cerbos/policy/v1"
-	runtimev1 "github.com/cerbos/cerbos/api/genpb/cerbos/runtime/v1"
 	"github.com/cerbos/cerbos/internal/namer"
 	"github.com/cerbos/cerbos/internal/policy"
 	"github.com/cerbos/cerbos/internal/ruletable/index"
@@ -33,12 +30,6 @@ type stats struct {
 	kind           policy.Kind
 	ruleCount      uint32
 	conditionCount uint32
-}
-
-type policyStats struct {
-	stats
-	hasOutput bool
-	scoped    bool
 }
 
 func newStatsCollector() *statsCollector {
@@ -135,122 +126,6 @@ func (s *statsCollector) addRow(row *index.BindingHandle, evalKey index.Evaluati
 	if row.Core.Condition != nil {
 		s.policies[mID].conditionCount++
 	}
-}
-
-func (s *statsCollector) addRunnablePolicySet(rps *runtimev1.RunnablePolicySet) {
-	fqn := rps.GetFqn()
-	mID := namer.GenModuleIDFromFQN(fqn).RawValue()
-
-	var kind policy.Kind
-	var ps policyStats
-	switch policySet := rps.PolicySet.(type) {
-	case *runtimev1.RunnablePolicySet_PrincipalPolicy:
-		kind = policy.PrincipalKind
-		ps = s.procRunnablePrincipalPolicySet(policySet.PrincipalPolicy)
-	case *runtimev1.RunnablePolicySet_ResourcePolicy:
-		kind = policy.ResourceKind
-		ps = s.procRunnableResourcePolicySet(policySet.ResourcePolicy)
-		resource, _, _ := strings.Cut(strings.TrimPrefix(fqn, namer.ResourcePoliciesPrefix+"."), ".")
-		s.uniqueResources[util.HashStr(resource)] = struct{}{}
-	case *runtimev1.RunnablePolicySet_RolePolicy:
-		kind = policy.RolePolicyKind
-		ps = s.procRunnableRolePolicySet(policySet.RolePolicy)
-	}
-
-	if _, ok := s.policies[mID]; !ok {
-		s.policies[mID] = &stats{
-			kind: kind,
-		}
-	}
-
-	s.policies[mID].ruleCount += ps.ruleCount
-	s.policies[mID].conditionCount += ps.conditionCount
-
-	if ps.hasOutput {
-		s.hasOutput = true
-	}
-
-	if ps.scoped {
-		s.hasScopedPolicies = true
-	}
-}
-
-func (s *statsCollector) procRunnablePrincipalPolicySet(rpps *runtimev1.RunnablePrincipalPolicySet) (ps policyStats) {
-	if rpps == nil {
-		return ps
-	}
-
-	for _, p := range rpps.GetPolicies() {
-		for _, resourceRules := range p.GetResourceRules() {
-			for _, actionRule := range resourceRules.GetActionRules() {
-				ps.ruleCount++
-				if actionRule.GetCondition() != nil {
-					ps.conditionCount++
-				}
-
-				if actionRule.GetEmitOutput() != nil {
-					ps.hasOutput = true
-				}
-			}
-		}
-
-		if p.GetScope() != "" {
-			ps.scoped = true
-		}
-	}
-
-	return ps
-}
-
-func (s *statsCollector) procRunnableResourcePolicySet(rrps *runtimev1.RunnableResourcePolicySet) (ps policyStats) {
-	if rrps == nil {
-		return ps
-	}
-
-	for _, p := range rrps.GetPolicies() {
-		for _, rule := range p.GetRules() {
-			ps.ruleCount++
-
-			for action := range rule.GetActions() {
-				s.uniqueActions[util.HashStr(action)] = struct{}{}
-			}
-
-			if rule.GetCondition() != nil {
-				ps.conditionCount++
-			}
-
-			if rule.GetEmitOutput() != nil {
-				ps.hasOutput = true
-			}
-		}
-
-		if schemas := p.GetSchemas(); schemas != nil {
-			s.addSchemas(schemas)
-		}
-
-		if p.GetScope() != "" {
-			ps.scoped = true
-		}
-	}
-
-	return ps
-}
-
-func (s *statsCollector) procRunnableRolePolicySet(rrps *runtimev1.RunnableRolePolicySet) (ps policyStats) {
-	if rrps == nil {
-		return ps
-	}
-
-	for _, ruleList := range rrps.GetResources() {
-		for _, rule := range ruleList.GetRules() {
-			ps.ruleCount++
-			if rule.GetCondition() != nil {
-				ps.conditionCount++
-			}
-		}
-	}
-
-	return ps
 }
 
 func (s *statsCollector) addSchemas(schemas *policyv1.Schemas) {

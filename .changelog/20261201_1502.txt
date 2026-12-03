@@ -1,0 +1,3 @@
+type:breaking
+Remove support for legacy policy bundle format
+Only rule table bundles are supported. This is only a breaking change for users using the local Hub storage driver; the remote Hub storage driver is unaffected.

@@ -22,6 +22,7 @@ import (
 	"github.com/cerbos/cerbos/internal/storage"
 	"github.com/cerbos/cerbos/internal/util"
 	bundleapi "github.com/cerbos/cloud-api/bundle"
+	"github.com/cerbos/cloud-api/credentials"
 	"github.com/cerbos/cloud-api/crypto"
 	bundlev2 "github.com/cerbos/cloud-api/genpb/cerbos/cloud/bundle/v2"
 )
@@ -30,6 +31,14 @@ const cerbosSchemaPrefix = schema.URLScheme + ":///"
 
 type RuleTableBundle struct {
 	ruleTable *ruletable.RuleTable
+}
+
+type OpenOpts struct {
+	Credentials   *credentials.Credentials
+	BundlePath    string
+	Source        string
+	EncryptionKey []byte
+	CacheSize     uint
 }
 
 func OpenRuleTableBundle(opts OpenOpts) (*RuleTableBundle, error) {

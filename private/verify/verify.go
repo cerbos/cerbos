@@ -71,23 +71,8 @@ func Files(ctx context.Context, fsys fs.FS, idx compile.Index, trace bool) (*pol
 	return results, nil
 }
 
-// Bundle runs tests using the given policy bundle.
-func Bundle(ctx context.Context, params engine.BundleParams, testsDir string, trace bool) (*policyv1.TestResults, error) {
-	eng, err := engine.FromBundle(ctx, params)
-	if err != nil {
-		return nil, err
-	}
-
-	results, err := verify.Verify(ctx, os.DirFS(testsDir), eng, verify.Config{Trace: trace})
-	if err != nil {
-		return nil, fmt.Errorf("failed to run tests: %w", err)
-	}
-
-	return results, nil
-}
-
-// BundleStream runs tests using the given policy bundle and streams results.
-func BundleStream(ctx context.Context, params engine.BundleParams, testsDir string, trace bool) (int, <-chan *policyv1.TestResults_Suite, error) {
+// Bundle runs tests using the given policy bundle and streams results.
+func Bundle(ctx context.Context, params engine.BundleParams, testsDir string, trace bool) (int, <-chan *policyv1.TestResults_Suite, error) {
 	eng, err := engine.FromBundle(ctx, params)
 	if err != nil {
 		return 0, nil, err

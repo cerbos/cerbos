@@ -36,7 +36,6 @@ import (
 	"github.com/cerbos/cerbos/internal/svc"
 	"github.com/cerbos/cerbos/internal/test"
 	"github.com/cerbos/cerbos/internal/util"
-	bundlev2 "github.com/cerbos/cloud-api/genpb/cerbos/cloud/bundle/v2"
 )
 
 // NOTE(saml) this is the max allowable path length on macOS, which appears to be the shortest of common platforms (at 104).
@@ -75,49 +74,37 @@ func TestServer(t *testing.T) {
 	})
 
 	t.Run("store=bundle_local", func(t *testing.T) {
-		tpg := func(bundleType bundlev2.BundleType) func(t *testing.T) testParam {
-			return func(t *testing.T) testParam {
-				t.Helper()
-				ctx, cancelFunc := context.WithCancel(t.Context())
-				t.Cleanup(cancelFunc)
+		tpg := func(t *testing.T) testParam {
+			t.Helper()
+			ctx, cancelFunc := context.WithCancel(t.Context())
+			t.Cleanup(cancelFunc)
 
-				dirSuffix := "legacy"
-				bundleName := "bundle.crbp"
-				if bundleType == bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE {
-					dirSuffix = "ruletable"
-					bundleName = "bundle.crrts"
-				}
+			dir := test.PathToDir(t, "bundle")
 
-				dir := test.PathToDir(t, filepath.Join("bundle", fmt.Sprintf("v2_%s", dirSuffix)))
+			keyBytes, err := os.ReadFile(filepath.Join(dir, "encryption_key.txt"))
+			require.NoError(t, err, "Failed to read encryption key")
 
-				keyBytes, err := os.ReadFile(filepath.Join(dir, "encryption_key.txt"))
-				require.NoError(t, err, "Failed to read encryption key")
+			conf := &hubstore.Conf{
+				CacheSize: 1024,
+				Local: &hubstore.LocalSourceConf{
+					BundlePath:    filepath.Join(dir, "bundle.crrts"),
+					TempDir:       t.TempDir(),
+					EncryptionKey: string(keyBytes),
+				},
+			}
 
-				conf := &hubstore.Conf{
-					CacheSize: 1024,
-					Local: &hubstore.LocalSourceConf{
-						BundlePath:    filepath.Join(dir, bundleName),
-						TempDir:       t.TempDir(),
-						EncryptionKey: string(keyBytes),
-					},
-				}
+			store, err := hubstore.NewStore(ctx, conf)
+			require.NoError(t, err)
 
-				store, err := hubstore.NewStore(ctx, conf)
-				require.NoError(t, err)
-
-				schemaMgr := schema.NewFromConf(ctx, store, schema.NewConf(schema.EnforcementReject))
-				return testParam{
-					store:        store,
-					policyLoader: store,
-					schemaMgr:    schemaMgr,
-				}
+			schemaMgr := schema.NewFromConf(ctx, store, schema.NewConf(schema.EnforcementReject))
+			return testParam{
+				store:        store,
+				policyLoader: store,
+				schemaMgr:    schemaMgr,
 			}
 		}
 
-		t.Run("api", func(t *testing.T) {
-			t.Run("bundlev2", apiTests(tpg(bundlev2.BundleType_BUNDLE_TYPE_LEGACY)))
-			t.Run("bundlev2_ruletable", apiTests(tpg(bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE)))
-		})
+		t.Run("api", apiTests(tpg))
 	})
 }
 

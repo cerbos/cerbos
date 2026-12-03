@@ -28,7 +28,7 @@ func FromBundle(ctx context.Context, params BundleParams) (*Engine, error) {
 
 	schemaMgr := schema.NewFromConf(ctx, bundleSrc, schema.NewConf(schema.EnforcementReject))
 
-	ruleTable, err := ruletable.NewRuleTableFromLoader(ctx, bundleSrc)
+	ruleTable, err := bundleSrc.GetRuleTable()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create rule table from loader: %w", err)
 	}

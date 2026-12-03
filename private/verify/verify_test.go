@@ -24,34 +24,24 @@ func TestFiles(t *testing.T) {
 	require.Equal(t, results.Summary.OverallResult, policyv1.TestResults_RESULT_PASSED)
 }
 
-func TestBundle(t *testing.T) {
-	params := engine.BundleParams{
-		BundlePath: filepath.Join(test.PathToDir(t, filepath.Join("bundle", "v2_legacy")), "bundle_unencrypted.crbp"),
-		TempDir:    t.TempDir(),
-	}
-
-	ctx, cancelFn := context.WithCancel(t.Context())
-	t.Cleanup(cancelFn)
-
-	results, err := verify.Bundle(ctx, params, test.PathToDir(t, "store"), true)
-	require.NoError(t, err)
-	require.Equal(t, policyv1.TestResults_RESULT_PASSED, results.Summary.OverallResult)
-}
-
 func TestBundleStream(t *testing.T) {
 	params := engine.BundleParams{
-		BundlePath: filepath.Join(test.PathToDir(t, filepath.Join("bundle", "v2_legacy")), "bundle_unencrypted.crbp"),
+		BundlePath: filepath.Join(test.PathToDir(t, "bundle"), "bundle_unencrypted.crrt"),
 		TempDir:    t.TempDir(),
 	}
 
 	ctx, cancelFn := context.WithCancel(t.Context())
 	t.Cleanup(cancelFn)
 
-	noOfSuites, suites, err := verify.BundleStream(ctx, params, test.PathToDir(t, "store"), true)
+	noOfSuites, suites, err := verify.Bundle(ctx, params, test.PathToDir(t, "store"), true)
 	require.NoError(t, err)
 	require.Equal(t, 3, noOfSuites)
 
+	receivedSuites := 0
 	for suite := range suites {
+		receivedSuites++
 		require.Equal(t, policyv1.TestResults_RESULT_PASSED, suite.Summary.OverallResult)
 	}
+
+	require.Equal(t, 3, receivedSuites)
 }

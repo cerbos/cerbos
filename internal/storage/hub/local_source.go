@@ -14,8 +14,6 @@ import (
 	"path/filepath"
 	"sync"
 
-	bundlev2 "github.com/cerbos/cloud-api/genpb/cerbos/cloud/bundle/v2"
-	"github.com/spf13/afero"
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
 
@@ -109,29 +107,20 @@ func (ls *LocalSource) loadBundle(ctx context.Context) error {
 	}
 
 	bundlePath := ls.params.BundlePath
-	var bundleType bundlev2.BundleType
 	switch filepath.Ext(bundlePath) {
 	case ".crrt", ".crrts":
-		bundleType = bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE
+		// rule table bundle
 	default:
-		bundleType = bundlev2.BundleType_BUNDLE_TYPE_LEGACY
+		return fmt.Errorf("unknown bundle type")
 	}
 	opts := OpenOpts{
 		Source:        "local",
 		BundlePath:    bundlePath,
-		ScratchFS:     afero.NewBasePathFs(afero.NewOsFs(), workDir),
 		CacheSize:     ls.params.CacheSize,
 		EncryptionKey: ls.params.EncryptionKey,
 	}
 
-	var b Bundle
-
-	if bundleType == bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE {
-		b, err = OpenRuleTableBundle(opts)
-	} else {
-		b, err = OpenLegacyBundle(opts)
-	}
-
+	b, err := OpenRuleTableBundle(opts)
 	if err != nil {
 		if err := os.RemoveAll(workDir); err != nil {
 			zap.L().Warn("Failed to remove work dir", zap.Error(err), zap.String("workdir", workDir))

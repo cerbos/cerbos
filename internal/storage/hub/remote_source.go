@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/cenkalti/backoff/v7"
-	"github.com/spf13/afero"
 	"go.uber.org/zap"
 
 	"github.com/cerbos/cloud-api/base"
@@ -90,15 +89,14 @@ func (apiv2 *cloudAPIv2) WatchBundle(ctx context.Context) (bundleapi.WatchHandle
 
 // RemoteSource implements a bundle store that loads bundles from a remote source.
 type RemoteSource struct {
-	hub       ClientProvider
-	scratchFS afero.Fs
-	client    cloudAPIClient
-	log       *zap.Logger
-	conf      *Conf
-	bundle    Bundle
-	subs      *storage.SubscriptionManager
-	mu        sync.RWMutex
-	healthy   bool
+	hub     ClientProvider
+	client  cloudAPIClient
+	log     *zap.Logger
+	conf    *Conf
+	bundle  Bundle
+	subs    *storage.SubscriptionManager
+	mu      sync.RWMutex
+	healthy bool
 }
 
 func (s *RemoteSource) Subscribe(sub storage.Subscriber) {
@@ -139,11 +137,10 @@ type Client interface {
 
 func NewRemoteSourceWithHub(conf *Conf, hub ClientProvider) (*RemoteSource, error) {
 	return &RemoteSource{
-		conf:      conf,
-		hub:       hub,
-		healthy:   false,
-		log:       zap.L().Named(DriverName),
-		scratchFS: afero.NewBasePathFs(afero.NewOsFs(), conf.Remote.TempDir),
+		conf:    conf,
+		hub:     hub,
+		healthy: false,
+		log:     zap.L().Named(DriverName),
 	}, nil
 }
 
@@ -217,9 +214,9 @@ func (s *RemoteSource) fetchBundle(ctx context.Context) error {
 	if !s.conf.Remote.DisableBootstrap {
 		s.log.Info("Fetching bootstrap bundle")
 		bdlPath, bdlType, encryptionKey, err = s.client.BootstrapBundle(ctx)
-		if err == nil {
+		if err == nil && bdlType == bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE {
 			s.log.Debug("Using bootstrap bundle")
-			return s.swapBundle(ctx, bdlPath, encryptionKey, bdlType)
+			return s.swapBundle(ctx, bdlPath, encryptionKey)
 		}
 
 		if errors.Is(err, bundleapi.ErrBootstrappingNotSupported) {
@@ -231,6 +228,9 @@ func (s *RemoteSource) fetchBundle(ctx context.Context) error {
 
 	s.log.Info("Fetching bundle from the API")
 	bdlPath, bdlType, encryptionKey, err = s.client.GetBundle(ctx)
+	if err == nil && bdlType != bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE {
+		err = fmt.Errorf("unexpected bundle type %s", bdlType)
+	}
 	if err != nil {
 		s.log.Error("Failed to fetch bundle using the API", zap.Error(err))
 		metrics.Inc(ctx, metrics.BundleFetchErrorsCount())
@@ -238,7 +238,7 @@ func (s *RemoteSource) fetchBundle(ctx context.Context) error {
 	}
 
 	s.log.Debug("Using bundle fetched from the API")
-	return s.swapBundle(ctx, bdlPath, encryptionKey, bdlType)
+	return s.swapBundle(ctx, bdlPath, encryptionKey)
 }
 
 func (s *RemoteSource) removeBundle(healthy bool) {
@@ -254,30 +254,19 @@ func (s *RemoteSource) removeBundle(healthy bool) {
 	}
 }
 
-func (s *RemoteSource) swapBundle(ctx context.Context, bundlePath string, encryptionKey []byte, bundleType bundlev2.BundleType) error {
-	s.log.Debug("Swapping bundle", zap.String("path", bundlePath), zap.String("bundle-type", bundleType.String()))
+func (s *RemoteSource) swapBundle(ctx context.Context, bundlePath string, encryptionKey []byte) error {
+	s.log.Debug("Swapping bundle", zap.String("path", bundlePath))
 	opts := OpenOpts{
 		Source:        "remote",
 		BundlePath:    bundlePath,
 		EncryptionKey: encryptionKey,
-		ScratchFS:     s.scratchFS,
 		CacheSize:     s.conf.CacheSize,
 	}
 
-	var newBundle Bundle
-	var err error
-	if bundleType == bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE {
-		newBundle, err = OpenRuleTableBundle(opts)
-		if err != nil {
-			s.log.Error("Failed to open rule table bundle", zap.Error(err))
-			return fmt.Errorf("failed to open rule table bundle: %w", err)
-		}
-	} else {
-		newBundle, err = OpenLegacyBundle(opts)
-		if err != nil {
-			s.log.Error("Failed to open legacy bundle", zap.Error(err))
-			return fmt.Errorf("failed to open legacy bundle: %w", err)
-		}
+	newBundle, err := OpenRuleTableBundle(opts)
+	if err != nil {
+		s.log.Error("Failed to open rule table bundle", zap.Error(err))
+		return fmt.Errorf("failed to open rule table bundle: %w", err)
 	}
 
 	var oldBundle Bundle
@@ -449,7 +438,7 @@ func (s *RemoteSource) startWatch(ctx context.Context) (time.Duration, error) {
 				}
 			case bundleapi.ServerEventNewBundle:
 				incEventMetric("bundle_update")
-				if err := s.swapBundle(ctx, evt.NewBundlePath, evt.EncryptionKey, evt.BundleType); err != nil {
+				if err := s.swapBundle(ctx, evt.NewBundlePath, evt.EncryptionKey); err != nil {
 					s.log.Warn("Failed to swap bundle", zap.Error(err))
 				} else {
 					if err := watchHandle.ActiveBundleChanged(s.activeBundleID()); err != nil {

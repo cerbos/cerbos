@@ -17,7 +17,10 @@ type (
 	RowParams      = index.RowParams
 )
 
-var (
-	New       = index.New
-	Unmarshal = index.Unmarshal
-)
+func NewIndex(options ...Option) *Index {
+	return index.New(options...)
+}
+
+func UnmarshalIndex(data []byte) (*Index, error) {
+	return index.Unmarshal(data)
+}
