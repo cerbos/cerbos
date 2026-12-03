@@ -204,6 +204,13 @@ A CEL *runtime error* while evaluating a condition (for example comparing incomp
 Enable xref:configuration:engine.adoc#strict_evaluation[strict evaluation] to make a runtime error deny the affected actions. Cerbos logs every runtime error raised during evaluation and includes the errors in audit log entries so you can find and fix affected policies. The xref:configuration:engine.adoc#cel_error_log_level[`engine.celErrorLogLevel`] setting controls the level of the log messages.
 ====
 
+[WARNING]
+====
+Numbers in principal and resource attributes are 64-bit floating point values, which represent integers exactly only up to 2^53^ - 1 (9007199254740991). Larger integers are rounded before any policy is evaluated, so two different values can compare as equal. For example, `R.attr.tenant_id == P.attr.tenant_id` is true for the tenant IDs 9007199254740992 and 9007199254740993.
+
+Send large integers such as IDs as strings. Cerbos logs a warning for each request that has attribute numbers of magnitude 2^53^ or more. The warning names up to three of the affected fields, along with the total number of such numbers in the request if it is higher. A nested field is shown by its own name with an extra dot for each level of nesting: `principal.attr.org.ids` is reported as `principal.attr..ids`.
+====
+
 == Policy variables
 
 To avoid duplication in condition expressions, you can define xref:variables.adoc[variables and constants in policies].
