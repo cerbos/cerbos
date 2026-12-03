@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/google/gops/agent"
+	"github.com/grafana/pyroscope-go"
 	gomaxecs "github.com/rdforte/gomaxecs/maxprocs"
 	"go.uber.org/automaxprocs/maxprocs"
 	"go.uber.org/zap"
@@ -18,6 +19,7 @@ import (
 	"github.com/cerbos/cerbos/internal/observability/logging"
 	"github.com/cerbos/cerbos/internal/observability/otel"
 	"github.com/cerbos/cerbos/internal/server"
+	"github.com/cerbos/cerbos/internal/util"
 )
 
 type LogLevel string
@@ -197,5 +199,43 @@ func startDebugListener(listenAddr string) {
 	})
 	if err != nil {
 		log.Errorw("Failed to start debug agent", "error", err)
+	}
+
+	maybeEnablePyroscope()
+}
+
+func maybeEnablePyroscope() {
+	pyroscopeAddress := os.Getenv("CERBOS_PYROSCOPE_ADDRESS")
+	if pyroscopeAddress == "" {
+		zap.L().Debug("Pyroscope not enabled")
+		return
+	}
+
+	hostname, err := os.Hostname()
+	if err != nil {
+		hostname = "unknown"
+	}
+
+	_, err = pyroscope.Start(pyroscope.Config{
+		ApplicationName: util.AppName,
+		ServerAddress:   pyroscopeAddress,
+		Tags:            map[string]string{"hostname": hostname},
+		ProfileTypes: []pyroscope.ProfileType{
+			pyroscope.ProfileCPU,
+			pyroscope.ProfileAllocObjects,
+			pyroscope.ProfileAllocSpace,
+			pyroscope.ProfileInuseObjects,
+			pyroscope.ProfileInuseSpace,
+			pyroscope.ProfileGoroutines,
+			pyroscope.ProfileMutexCount,
+			pyroscope.ProfileMutexDuration,
+			pyroscope.ProfileBlockCount,
+			pyroscope.ProfileBlockDuration,
+		},
+	})
+	if err != nil {
+		zap.L().Warn("Failed to start Pyroscope", zap.Error(err))
+	} else {
+		zap.L().Info("Pyroscope started", zap.String("address", pyroscopeAddress))
 	}
 }
