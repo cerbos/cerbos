@@ -1,0 +1,3 @@
+type:enhancement
+Warn about attribute numbers that may have lost precision
+Numbers in principal and resource attributes are 64-bit floats, so integers of magnitude 2^53 or more can be rounded and compare as equal. Cerbos now logs a warning for Check and Plan requests that contain such numbers. Send large integers such as IDs as strings.
