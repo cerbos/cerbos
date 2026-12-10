@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"go.uber.org/multierr"
-	"go.uber.org/zap"
 
 	"github.com/cerbos/cerbos/internal/audit"
 	"github.com/cerbos/cerbos/internal/audit/local"
@@ -102,7 +101,7 @@ func (c *Conf) Validate() (outErr error) {
 	if c.WorkspaceID == "" && c.DeploymentID == "" {
 		c.DeploymentID = hub.GetEnv(hub.DeploymentIDKey)
 		if c.DeploymentID == "" {
-			zap.S().Warn("[DEPRECATED CONFIG] audit.hub.workspaceID is not set. It will be required in a future release.")
+			outErr = multierr.Append(outErr, fmt.Errorf("workspaceID is required"))
 		}
 	}
 

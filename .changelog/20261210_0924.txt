@@ -1,0 +1,5 @@
+type:breaking
+Require explicit Hub audit log ingest target
+The ID of the workspace to which to send audit logs must now be specified explicitly by setting `audit.hub.workspaceID` (in the configuration file, with the `--set` command line argument, or with the `CERBOS_HUB_WORKSPACE_ID` environment variable).
+If the workspace ID is not configured but the `CERBOS_HUB_DEPLOYMENT_ID` environment variable is set, then audit logs will be sent to that deployment's workspace.
+Otherwise, the PDP server will fail to start.
