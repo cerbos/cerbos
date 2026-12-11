@@ -433,7 +433,6 @@ func addRolePolicy(rt *runtimev1.RuleTable, p *runtimev1.RunnableRolePolicySet) 
 		Annotations:      p.Meta.Annotations,
 	}
 
-	n := len(res)
 	for resource, rl := range p.Resources {
 		for idx, rule := range rl.Rules {
 			res = append(res, &runtimev1.RuleTable_RuleRow{
@@ -470,7 +469,7 @@ func addRolePolicy(rt *runtimev1.RuleTable, p *runtimev1.RunnableRolePolicySet) 
 	}
 
 	// Check if the policy was empty and no rules were added
-	if len(res) == n {
+	if len(res) == 0 {
 		// A role policy without rules allows nothing, so every action on every resource must be denied
 		// for the role. The implicit DENYs are derived from the role policy rows in the index, so add a
 		// row that matches no resource and allows no action to make the role policy known to it.
