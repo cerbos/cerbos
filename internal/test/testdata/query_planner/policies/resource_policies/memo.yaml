@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../../../schema/jsonschema/cerbos/policy/v1/Policy.schema.json
+---
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: default
+  resource: memo
+  rules:
+    - actions:
+        - view
+      roles:
+        - memo_reader
+      effect: EFFECT_ALLOW
+    - actions:
+        - list
+      roles:
+        - "*"
+      effect: EFFECT_ALLOW
