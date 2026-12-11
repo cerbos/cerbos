@@ -106,9 +106,7 @@ func TestConfig(t *testing.T) {
 					},
 				},
 			},
-			want: &hubaudit.Conf{
-				StoragePath: "/tmp",
-			},
+			wantErr: "workspaceID is required",
 		},
 	}
 
