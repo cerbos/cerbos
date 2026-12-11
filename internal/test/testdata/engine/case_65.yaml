@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=../.jsonschema/EngineTestCase.schema.json
+---
+description: "Role policy: resources that the role policy has no rules for are denied, including when the role policy has no rules at all"
+
+config:
+  lenientScopeSearch:
+    - false
+    - true
+  schemaEnforcement:
+    - ENFORCEMENT_NONE
+    - ENFORCEMENT_WARN
+    - ENFORCEMENT_REJECT
+  strictEvaluation:
+    - false
+    - true
+
+inputs: &inputs
+  # memo_no_access has a role policy without rules, so it must not inherit anything from its parent role memo_reader.
+  - requestId: no_rules
+    actions:
+      - view
+      - list
+    principal:
+      id: pat
+      roles:
+        - memo_no_access
+    resource:
+      kind: memo
+      id: M1
+
+  # memo_guest has a role policy in the contoso scope that has no rules for memo. The contoso scope has no memo
+  # resource policy either, so the role policy must stop the ALLOWs of the root scope from applying.
+  - requestId: resource_not_listed
+    actions:
+      - view
+      - list
+    principal:
+      id: sam
+      roles:
+        - memo_guest
+    resource:
+      kind: memo
+      scope: contoso
+      id: M2
+
+wantOutputs: &outputs
+  - requestId: no_rules
+    resourceId: M1
+    actions:
+      view:
+        effect: EFFECT_DENY
+        policy: role.memo_no_access.vdefault
+      list:
+        effect: EFFECT_DENY
+        policy: role.memo_no_access.vdefault
+
+  - requestId: resource_not_listed
+    resourceId: M2
+    actions:
+      view:
+        effect: EFFECT_DENY
+        policy: role.memo_guest.vdefault/contoso
+        scope: contoso
+      list:
+        effect: EFFECT_DENY
+        policy: role.memo_guest.vdefault/contoso
+        scope: contoso
+
+wantDecisionLogs:
+  - checkResources:
+      inputs: *inputs
+      outputs: *outputs
+    auditTrail:
+      effectivePolicies:
+        role.memo_guest.vdefault/contoso:
+          attributes:
+            driver: disk
+            source: role_policies/policy_15_contoso.yaml
+        role.memo_no_access.vdefault:
+          attributes:
+            driver: disk
+            source: role_policies/policy_14.yaml
+    policySource:
+      disk: {}

@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../../schema/jsonschema/cerbos/policy/v1/Policy.schema.json
+---
+# A role policy without rules allows nothing.
+apiVersion: api.cerbos.dev/v1
+rolePolicy:
+  role: memo_no_access
+  version: default
+  parentRoles:
+    - memo_reader
