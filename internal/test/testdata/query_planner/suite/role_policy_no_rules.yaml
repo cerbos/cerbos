@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../.jsonschema/QueryPlannerTestSuite.schema.json
+---
+description: A role policy without rules denies everything
+
+config:
+  lenientScopeSearch:
+    - false
+    - true
+  schemaEnforcement:
+    - ENFORCEMENT_NONE
+    - ENFORCEMENT_WARN
+    - ENFORCEMENT_REJECT
+  strictEvaluation:
+    - false
+    - true
+
+principal:
+  id: pat
+  policyVersion: default
+  roles:
+    - memo_no_access
+
+tests:
+  - resource:
+      kind: memo
+      policyVersion: default
+    action: view
+    want:
+      filter:
+        kind: KIND_ALWAYS_DENIED
+      matchedScopes:
+        view: ""
+
+  - resource:
+      kind: memo
+      policyVersion: default
+    action: list
+    want:
+      filter:
+        kind: KIND_ALWAYS_DENIED
+      matchedScopes:
+        list: ""

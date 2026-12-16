@@ -1,0 +1,3 @@
+type:fix
+Role policies deny resources they have no rules for
+A role policy without any rules did not restrict the role, and a scoped role policy did not deny a resource it had no rules for unless the same scope had a resource policy rule matching the role. In both cases the permissions of the parent roles and parent scopes were applied unrestricted. These requests are now denied as documented.

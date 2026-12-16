@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../.jsonschema/QueryPlannerTestSuite.schema.json
+---
+description: Role policies deny the resources they have no rules for
+
+config:
+  lenientScopeSearch:
+    - false
+    - true
+  schemaEnforcement:
+    - ENFORCEMENT_NONE
+    - ENFORCEMENT_WARN
+    - ENFORCEMENT_REJECT
+  strictEvaluation:
+    - false
+    - true
+
+principal:
+  id: sam
+  policyVersion: default
+  roles:
+    - memo_guest
+
+tests:
+  # memo_guest has a role policy in the umbrellacorp scope that has no rules for memo, and the scope has no memo
+  # resource policy, so the ALLOWs of the root scope must not apply.
+  - resource:
+      kind: memo
+      scope: umbrellacorp
+      policyVersion: default
+    action: view
+    want:
+      filter:
+        kind: KIND_ALWAYS_DENIED
+      matchedScopes:
+        view: ""
+
+  - resource:
+      kind: memo
+      scope: umbrellacorp
+      policyVersion: default
+    action: list
+    want:
+      filter:
+        kind: KIND_ALWAYS_DENIED
+      matchedScopes:
+        list: ""

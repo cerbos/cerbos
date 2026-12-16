@@ -294,13 +294,10 @@ func (m *Index) Query(version string, resource ResourceKind, scope, action strin
 	default:
 		baseBM = arena.andInto(dims)
 	}
-	if baseBM.IsEmpty() {
-		return buf
-	}
 
 	// resultBM = AND(baseBM, actionBM) for regular (non-AllowActions) bindings.
 	resultBM := baseBM
-	if action != "" {
+	if action != "" && !baseBM.IsEmpty() {
 		actionBM := bi.action.Query(arena, action)
 		if !actionBM.IsEmpty() {
 			resultBM = arena.and2(baseBM, actionBM)

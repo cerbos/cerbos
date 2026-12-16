@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../../../../schema/jsonschema/cerbos/policy/v1/Policy.schema.json
+---
+# Has no rules for the memo resource, and the contoso scope has no memo resource policy.
+apiVersion: api.cerbos.dev/v1
+rolePolicy:
+  role: memo_guest
+  version: default
+  scope: contoso
+  parentRoles:
+    - memo_reader
+  rules:
+    - resource: memo_attachment
+      allowActions:
+        - view

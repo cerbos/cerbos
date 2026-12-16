@@ -399,6 +399,7 @@ func TestRuleTableManager(t *testing.T) {
 					PolicyType:  &policyv1.RolePolicy_Role{Role: "employee"},
 					Version:     "default",
 					ParentRoles: []string{"user"},
+					Rules:       []*policyv1.RoleRule{{Resource: "document", AllowActions: []string{"view"}}},
 				},
 			},
 		}
@@ -508,6 +509,7 @@ func TestRuleTableManager(t *testing.T) {
 						PolicyType:  &policyv1.RolePolicy_Role{Role: "agent"},
 						Version:     version,
 						ParentRoles: []string{"viewer"},
+						Rules:       []*policyv1.RoleRule{{Resource: "widget", AllowActions: []string{"view"}}},
 					},
 				},
 			}
