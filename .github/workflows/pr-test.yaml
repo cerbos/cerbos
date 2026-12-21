@@ -61,7 +61,7 @@ jobs:
         uses: $/.github/actions/setup-go
 
       - name: Install tools
-        uses: cerbos/actions/install-tools@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
+        uses: cerbos/actions/install-tools@a26c3ce73160028a34d748be84aca02d358b702c # main
         with:
           tools: |-
             buf
@@ -71,7 +71,7 @@ jobs:
         run: just generate
 
       - name: Check repo status
-        uses: cerbos/actions/check-repo-status@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
+        uses: cerbos/actions/check-repo-status@a26c3ce73160028a34d748be84aca02d358b702c # main
 
   download-test-times:
     name: Download test times
@@ -122,7 +122,7 @@ jobs:
         uses: $/.github/actions/setup-go
 
       - name: Install just
-        uses: cerbos/actions/install-tools@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
+        uses: cerbos/actions/install-tools@a26c3ce73160028a34d748be84aca02d358b702c # main
         with:
           tools: just
 
@@ -186,7 +186,7 @@ jobs:
           check-latest: true
 
       - name: Install just
-        uses: cerbos/actions/install-tools@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
+        uses: cerbos/actions/install-tools@a26c3ce73160028a34d748be84aca02d358b702c # main
         with:
           tools: just
 
@@ -251,7 +251,7 @@ jobs:
           check-latest: true
 
       - name: Install just
-        uses: cerbos/actions/install-tools@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
+        uses: cerbos/actions/install-tools@a26c3ce73160028a34d748be84aca02d358b702c # main
         with:
           tools: just
 
@@ -262,7 +262,7 @@ jobs:
         run: just lint-modernize
 
       - name: golangci-lint
-        uses: cerbos/actions/golangci-lint@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
+        uses: cerbos/actions/golangci-lint@a26c3ce73160028a34d748be84aca02d358b702c # main
 
   buf:
     needs: changes
@@ -280,7 +280,7 @@ jobs:
           persist-credentials: false
 
       - name: Lint protos
-        uses: cerbos/actions/buf@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
+        uses: cerbos/actions/buf@a26c3ce73160028a34d748be84aca02d358b702c # main
         with:
           breaking: false
           format: true
@@ -347,7 +347,7 @@ jobs:
           cross_compiling: true
 
       - name: Install tools
-        uses: cerbos/actions/install-tools@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
+        uses: cerbos/actions/install-tools@a26c3ce73160028a34d748be84aca02d358b702c # main
         with:
           tools: |-
             goreleaser
