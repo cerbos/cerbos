@@ -24,4 +24,4 @@ jobs:
           persist-credentials: false
 
       - name: Lint GitHub Actions
-        uses: cerbos/actions/lint-actions@fbb87be09441f0d105713c45366bd81eb125b8c5 # main
+        uses: cerbos/actions/lint-actions@a26c3ce73160028a34d748be84aca02d358b702c # main
