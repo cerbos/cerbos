@@ -6,7 +6,6 @@ package ruletable_test
 import (
 	"bytes"
 	"context"
-	"io/fs"
 	"testing"
 	"time"
 
@@ -552,7 +551,7 @@ func addOrUpdatePolicy(t *testing.T, f string, p *policyv1.Policy, memFsys afero
 	var s bytes.Buffer
 	require.NoError(t, policy.WritePolicy(&s, p))
 
-	require.NoError(t, afero.WriteFile(memFsys, f, s.Bytes(), fs.ModeAppend))
+	require.NoError(t, afero.WriteFile(memFsys, f, s.Bytes(), 0o644))
 
 	evt, err := idx.AddOrUpdate(index.Entry{File: f, Policy: policy.Wrap(p)})
 	require.NoError(t, err)

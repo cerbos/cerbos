@@ -266,11 +266,10 @@ func loadCerbosURL(ctx context.Context, u *url.URL, loader Loader) (io.ReadClose
 	relativePath := strings.TrimPrefix(u.Path, "/")
 	s, err := loader.LoadSchema(ctx, relativePath)
 	if pathErr, ok := errors.AsType[*fs.PathError](err); err != nil && errors.Is(err, fs.ErrNotExist) && ok {
-		p := pathErr.Path
-		if !strings.HasPrefix(pathErr.Path, util.SchemasDirectory) {
+		p := strings.TrimPrefix(pathErr.Path, "/")
+		if !strings.HasPrefix(p, util.SchemasDirectory) {
 			p = filepath.Join(util.SchemasDirectory, pathErr.Path)
 		}
-
 		return nil, &notFoundErr{
 			url:      u.String(),
 			scheme:   u.Scheme,

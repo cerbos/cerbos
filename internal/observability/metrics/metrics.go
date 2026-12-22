@@ -204,7 +204,7 @@ var (
 )
 
 func NewHandler() (http.Handler, error) {
-	if err := runtime.Start(runtime.WithMinimumReadMemStatsInterval(time.Second)); err != nil {
+	if err := runtime.Start(runtime.WithMinimumRefreshInterval(time.Second)); err != nil {
 		return nil, fmt.Errorf("failed to start runtime metrics collector: %w", err)
 	}
 
